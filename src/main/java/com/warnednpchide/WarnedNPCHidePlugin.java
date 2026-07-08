@@ -1,4 +1,4 @@
-package com.visualtickcursor;
+package com.warnednpchide;
 
 import com.google.inject.Provides;
 
@@ -25,13 +25,13 @@ import net.runelite.client.plugins.PluginDescriptor;
 @PluginDescriptor(
 		name = "Visual Tick Cursor"
 )
-public class VisualTickCursorPlugin extends Plugin
+public class WarnedNPCHidePlugin extends Plugin
 {
 	@Inject
 	private Client client;
 
 	@Inject
-	private VisualTickCursorConfig config;
+	private WarnedNPCHideConfig config;
 
 	private BufferedImage baseCursorImage;
 
@@ -43,9 +43,9 @@ public class VisualTickCursorPlugin extends Plugin
 	private Color[] palette = new Color[0];
 
 	@Provides
-	VisualTickCursorConfig provideConfig(ConfigManager configManager)
+	WarnedNPCHideConfig provideConfig(ConfigManager configManager)
 	{
-		return configManager.getConfig(VisualTickCursorConfig.class);
+		return configManager.getConfig(WarnedNPCHideConfig.class);
 	}
 
 	@Override
@@ -53,7 +53,7 @@ public class VisualTickCursorPlugin extends Plugin
 	{
 		log.info("VisualTickCursor starting...");
 
-		InputStream in = VisualTickCursorPlugin.class.getResourceAsStream("/cursor.png");
+		InputStream in = WarnedNPCHidePlugin.class.getResourceAsStream("/cursor.png");
 
 		if (in == null)
 		{

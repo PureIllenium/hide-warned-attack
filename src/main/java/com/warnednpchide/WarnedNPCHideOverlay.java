@@ -1,4 +1,4 @@
-package com.visualtickcursor;
+package com.warnednpchide;
 
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -10,12 +10,12 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-public class VisualTickCursorOverlay extends Overlay
+public class WarnedNPCHideOverlay extends Overlay
 {
     private final Client client;
 
     @Inject
-    public VisualTickCursorOverlay(Client client)
+    public WarnedNPCHideOverlay(Client client)
     {
         this.client = client;
 

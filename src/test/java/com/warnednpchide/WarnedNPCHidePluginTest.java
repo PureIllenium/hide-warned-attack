@@ -1,13 +1,13 @@
-package com.visualtickcursor;
+package com.warnednpchide;
 
 import net.runelite.client.RuneLite;
 import net.runelite.client.externalplugins.ExternalPluginManager;
 
-public class VisualTickCursorPluginTest
+public class WarnedNPCHidePluginTest
 {
 	public static void main(String[] args) throws Exception
 	{
-		ExternalPluginManager.loadBuiltin(VisualTickCursorPlugin.class);
+		ExternalPluginManager.loadBuiltin(WarnedNPCHidePlugin.class);
 		RuneLite.main(args);
 	}
 }
