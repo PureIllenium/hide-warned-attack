@@ -58,8 +58,7 @@ import static com.hidewarnedattack.AttackStyle.*;
 @PluginDescriptor(
         name = "Hide Warned Attacks",
         description = "Hide attack option for warned styles in Attack Styles plugin",
-        tags = {"combat", "defence", "magic", "overlay", "ranged", "strength", "warn", "pure"},
-        enabledByDefault = false
+        tags = {"combat", "defence", "magic", "overlay", "ranged", "strength", "warn", "pure"}
 )
 @PluginDependency(AttackStylesPlugin.class)
 public class HideWarnedAttackPlugin extends Plugin
