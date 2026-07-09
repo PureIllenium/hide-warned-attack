@@ -1,13 +1,13 @@
-package com.warnednpchide;
+package com.hidewarnedattack;
 
 import net.runelite.client.RuneLite;
 import net.runelite.client.externalplugins.ExternalPluginManager;
 
-public class WarnedNPCHidePluginTest
+public class HideWarnedAttackPluginTest
 {
 	public static void main(String[] args) throws Exception
 	{
-		ExternalPluginManager.loadBuiltin(WarnedNPCHidePlugin.class);
+		ExternalPluginManager.loadBuiltin(HideWarnedAttackPlugin.class);
 		RuneLite.main(args);
 	}
 }
