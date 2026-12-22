@@ -25,11 +25,17 @@
  */
 package com.hidewarnedattack;
 
+import com.google.common.annotations.VisibleForTesting;
+import com.google.inject.Provides;
 import net.runelite.api.*;
+import net.runelite.api.events.PostMenuSort;
+import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.plugins.PluginManager;
@@ -37,7 +43,9 @@ import net.runelite.client.plugins.attackstyles.AttackStylesConfig;
 import net.runelite.client.plugins.attackstyles.AttackStylesPlugin;
 import net.runelite.client.ui.overlay.OverlayManager;
 
+import javax.annotation.Nullable;
 import javax.inject.Inject;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -76,10 +84,16 @@ public class HideWarnedAttackPlugin extends Plugin
     @Inject
     private PluginManager pluginManager;
 
-    @Override
-    protected void startUp() {
-        overlayManager.add(overlay);
+    @Provides
+    HideWarnedAttackConfig provideConfig(ConfigManager configManager)
+    {
+        return configManager.getConfig(HideWarnedAttackConfig.class);
+    }
 
+    @Override
+    protected void startUp() throws Exception
+    {
+        overlayManager.add(overlay);
         clientThread.invoke(() ->
         {
             resetWarnings();
@@ -87,10 +101,8 @@ public class HideWarnedAttackPlugin extends Plugin
             if (client.getGameState() == GameState.LOGGED_IN)
             {
                 int attackStyleVarbit = client.getVarpValue(VarPlayerID.COM_MODE);
-                equippedWeaponTypeVarbit =
-                        client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
-                int castingModeVarbit =
-                        client.getVarbitValue(VarbitID.AUTOCAST_DEFMODE);
+                equippedWeaponTypeVarbit = client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
+                int castingModeVarbit = client.getVarbitValue(VarbitID.AUTOCAST_DEFMODE);
 
                 updateAttackStyle(
                         equippedWeaponTypeVarbit,
@@ -107,6 +119,81 @@ public class HideWarnedAttackPlugin extends Plugin
     {
         overlayManager.remove(overlay);
         warnedSkills.clear();
+    }
+
+    @Nullable
+    AttackStyle getAttackStyle()
+    {
+        return attackStyle;
+    }
+
+    boolean isWarnedSkillSelected()
+    {
+        return warnedSkillSelected;
+    }
+
+    @Subscribe
+    public void onVarbitChanged(VarbitChanged event)
+    {
+        if (event.getVarpId() == VarPlayerID.COM_MODE
+                || event.getVarbitId() == VarbitID.COMBAT_WEAPON_CATEGORY
+                || event.getVarbitId() == VarbitID.AUTOCAST_DEFMODE)
+        {
+            final int currentAttackStyleVarbit =
+                    client.getVarpValue(VarPlayerID.COM_MODE);
+
+            final int currentEquippedWeaponTypeVarbit =
+                    client.getVarbitValue(VarbitID.COMBAT_WEAPON_CATEGORY);
+
+            final int currentCastingModeVarbit =
+                    client.getVarbitValue(VarbitID.AUTOCAST_DEFMODE);
+
+            equippedWeaponTypeVarbit = currentEquippedWeaponTypeVarbit;
+
+            updateAttackStyle(
+                    equippedWeaponTypeVarbit,
+                    currentAttackStyleVarbit,
+                    currentCastingModeVarbit);
+
+            updateWarning();
+        }
+    }
+
+    @Subscribe
+    public void onConfigChanged(ConfigChanged event)
+    {
+        if (event.getGroup().equals("attackIndicator"))
+        {
+            boolean enabled = Boolean.TRUE.toString().equals(event.getNewValue());
+
+            clientThread.invokeLater(() ->
+            {
+                switch (event.getKey())
+                {
+                    case "warnForDefensive":
+                        updateWarnedSkills(enabled, Skill.DEFENCE);
+                        break;
+
+                    case "warnForAttack":
+                        updateWarnedSkills(enabled, Skill.ATTACK);
+                        break;
+
+                    case "warnForStrength":
+                        updateWarnedSkills(enabled, Skill.STRENGTH);
+                        break;
+
+                    case "warnForRanged":
+                        updateWarnedSkills(enabled, Skill.RANGED);
+                        break;
+
+                    case "warnForMagic":
+                        updateWarnedSkills(enabled, Skill.MAGIC);
+                        break;
+                }
+
+                updateWarning();
+            });
+        }
     }
 
     private boolean isAttackStylesEnabled()
@@ -144,23 +231,23 @@ public class HideWarnedAttackPlugin extends Plugin
     {
         AttackStyle[] attackStyles = getWeaponTypeStyles(equippedWeaponType);
 
-        if (attackStyleIndex == 4)
+        if (attackStyleIndex < attackStyles.length)
         {
-            attackStyleIndex += castingMode;
-        }
+            // from script4525
+            // Even though the client has 5 attack styles for Staffs,
+            // only attack styles 0-4 are used, with an additional
+            // casting mode set for defensive casting.
+            if (attackStyleIndex == 4)
+            {
+                attackStyleIndex += castingMode;
+            }
 
-        if (attackStyleIndex >= 0 && attackStyleIndex < attackStyles.length)
-        {
             attackStyle = attackStyles[attackStyleIndex];
 
             if (attackStyle == null)
             {
                 attackStyle = OTHER;
             }
-        }
-        else
-        {
-            attackStyle = OTHER;
         }
     }
 
@@ -266,4 +353,43 @@ public class HideWarnedAttackPlugin extends Plugin
         }
     }
 
+    @VisibleForTesting
+    Set<Skill> getWarnedSkills()
+    {
+        return warnedSkills;
+    }
+
+    @Subscribe
+    public void onPostMenuSort(PostMenuSort event)
+    {
+        if (!isAttackStylesEnabled())
+        {
+            return;
+        }
+
+        if (!warnedSkillSelected)
+        {
+            return;
+        }
+
+        MenuEntry[] filtered = Arrays.stream(client.getMenuEntries())
+                .filter(entry ->
+                {
+                    if (!"Attack".equalsIgnoreCase(entry.getOption()))
+                    {
+                        return true;
+                    }
+
+                    MenuAction action = entry.getType();
+
+                    return action != MenuAction.NPC_FIRST_OPTION
+                            && action != MenuAction.NPC_SECOND_OPTION
+                            && action != MenuAction.NPC_THIRD_OPTION
+                            && action != MenuAction.NPC_FOURTH_OPTION
+                            && action != MenuAction.NPC_FIFTH_OPTION;
+                })
+                .toArray(MenuEntry[]::new);
+
+        client.setMenuEntries(filtered);
+    }
 }
